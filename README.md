@@ -1,265 +1,86 @@
-![Prism Git Panic — local Git recovery](assets/banner.svg)
+<p align="center">
+  <img src="assets/banner.svg" width="100%" alt="Prism Git Panic — local Git recovery">
+</p>
 
-# Prism Git Panic
+<h1 align="center">Prism Git Panic</h1>
 
-**Inspect a local Git reflog and preview a recovery branch before creating it.** `git-panic` is a Rust command-line tool for commits that are still available in the repository where you run it.
+<p align="center">
+  <strong>Read-only-first Rust CLI to search your local Git reflog and preview a recovery branch before creating it.</strong><br>
+  Part of <a href="https://github.com/clearcut-labs">Clearcut Labs</a>
+</p>
 
-[Quick start](#quick-start) · [Installation](#installation) · [User guide](docs/guide.md) · [Commands](#commands) · [Contribute](CONTRIBUTING.md) · [Safety contract](#safety-contract) · [Architecture](#architecture)
+<p align="center">
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Built_With-Rust-ea580c?style=flat-square&logo=rust" alt="Rust"></a>
+  <a href="#safety-contract"><img src="https://img.shields.io/badge/Default-Read_Only-10b981?style=flat-square" alt="Read-Only Default"></a>
+  <a href="docs/guide.md"><img src="https://img.shields.io/badge/Docs-User_Guide-0284c7?style=flat-square" alt="User Guide"></a>
+</p>
 
-## When to use it
+<p align="center">
+  <a href="#quick-start">Quickstart</a> •
+  <a href="#safety-contract">Safety Contract</a> •
+  <a href="#workflow">Workflow</a> •
+  <a href="docs/guide.md">User Guide</a> •
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-After a reset or rebase, a commit may no longer be on your current branch. Search the local HEAD reflog, review the full commit SHA and preview an unused branch name. Creating the branch requires an explicit `--create` option.
+---
 
-For a first attempt, follow the [disposable practice exercise](docs/guide.md#practice-without-risking-your-project). Reflogs are local and may expire, so another clone may not contain the same entries.
+## Safety Contract
 
-[![Recovery workflow](assets/readme/workflow.svg)](docs/guide.md)
-
-## Safety contract
+After a reset or rebase, a commit may vanish from your current branch while still living in your local `HEAD` reflog. `git-panic` keeps inspection strictly read-only until you explicitly pass `--create`.
 
 | Action | Effect |
 | --- | --- |
-| Open the timeline | Read-only. Reads the local HEAD reflog. |
-| Search reflog messages | Read-only. No repository changes. |
-| Preview recovery | Validates the commit and proposed branch name without writing. |
-| Recover with `--create` | Creates one new branch reference. Does not check out the branch or alter the working tree. |
+| **Open the timeline** | Read-only. Reads the local `HEAD` reflog. |
+| **Search reflog messages** | Read-only. No repository changes. |
+| **Preview recovery** | Validates the commit SHA and proposed branch name without writing. |
+| **Recover with `--create`** | Creates one new branch reference. Does **not** check out or alter the working tree. |
 
-The recovery branch name must be unused. Preview does not reserve that name, so another process can create it before the explicit write.
+---
 
-## Why Prism Git Panic?
-
-After a reset or rebase, a commit may still exist locally even when your branch no longer points to it. Finding that commit under pressure can be confusing. `git-panic` keeps the recovery flow narrow and reviewable:
-
-1. Inspect or search the local HEAD reflog.
-2. Review the full commit SHA.
-3. Preview creating a recovery branch.
-4. Explicitly create that branch when ready.
-
-Search and preview are read-only. Creating a recovery branch does not switch branches or change HEAD, the index, or working files.
-
-## Features
-
-- **Literal search:** find reflog messages with case-insensitive text.
-- **Read-only timeline:** browse entries in an interactive terminal.
-- **Preview first:** validate the commit and proposed branch name before writing.
-- **Explicit preservation:** create a new branch only with `--create`.
-- **JSON output:** use search and recovery in scripts.
-- **Local operations:** no application API keys, network calls, or remote Git operations.
-- **Narrow write boundary:** existing branches are never overwritten.
-
-![Recovery contract: inspect and preview without writing, then explicitly create a new branch.](assets/readme/recovery-contract.svg)
-
-## Demo
-
-![Captured terminal demonstration from a disposable practice repository.](assets/demo-terminal.svg)
-
-Generated in a disposable practice repository using [scripts/render-demo.sh](scripts/render-demo.sh).
-
-## Installation
-
-### Requirements
-
-- Git.
-- Rust 1.88 or newer with Cargo; current stable Rust is recommended.
-- A native C compiler and platform build tools for the Git library dependency.
-- An interactive terminal for the timeline.
-
-Install Rust using the [official instructions](https://rust-lang.org/tools/install/). The current Git dependency configuration disables SSH/HTTPS support, so OpenSSL development packages are not required by that configuration. Builds may need internet access to download dependencies.
-
-### Linux
-
-On Debian or Ubuntu:
+## Quick Start
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git build-essential pkg-config
-```
-
-Other distributions need equivalent Git, compiler, and build-tool packages.
-
-### macOS
-
-Install Apple's command-line developer tools if needed:
-
-```bash
-xcode-select --install
-git --version
-```
-
-### Windows
-
-Install Git for Windows, Rust using the MSVC toolchain, and Visual Studio Build Tools with the C++ build tools and Windows SDK. Use PowerShell for the installation commands below.
-
-### Build and install from source
-
-```bash
-git clone https://github.com/prismai-labs/prism-git-panic.git
+git clone https://github.com/clearcut-labs/prism-git-panic.git
 cd prism-git-panic
-cargo install --path . --locked
-git-panic --version
-git-panic --help
+cargo build --release
 ```
 
-Cargo's executable directory must be on PATH:
-
-| Platform | Directory |
-| --- | --- |
-| Linux / macOS | `~/.cargo/bin` |
-| Windows | `%USERPROFILE%\.cargo\bin` |
-
-To build without installing:
+Inspect recent reflog entries safely:
 
 ```bash
-cargo build --release --locked
+cargo run -- --help
 ```
 
-The executable is `target/release/git-panic`, or `target\release\git-panic.exe` on Windows. `--locked` uses the committed dependency resolution.
+> Want to practice safely first? Try the [disposable practice exercise](docs/guide.md#practice-without-risking-your-project).
 
-**No prebuilt binary release is currently published.** Build from source using the steps above.
+---
 
-## Quick start
+## Workflow
 
-Run `git-panic` inside the repository you want to inspect, not necessarily this source checkout. Reflogs are local, so another clone may not contain the same history. New to reflogs? Start with the [disposable practice exercise](docs/guide.md#practice-without-risking-your-project) before using a recovery workflow on important work.
+<details open>
+  <summary><strong>Recovery Flow (Mermaid diagram)</strong></summary>
 
-### 1. Inspect or search
-
-```bash
-git-panic
-git-panic reset
-git-panic "commit: fix"
+```mermaid
+flowchart LR
+  Reflog["Local HEAD Reflog"] --> Search["Search & Inspect SHA (Read-Only)"]
+  Search --> Preview["Preview Unused Branch Name (Dry Run)"]
+  Preview -->|"Explicit --create"| Branch["Create Recovery Branch (Working Tree Untouched)"]
 ```
 
-The first command opens the timeline. The other commands search reflog messages. Search is literal and case-insensitive, not a regular expression or a natural-language query. Copy a full 40-character commit SHA from the results, and quit the timeline before running a recovery command.
+</details>
 
-### 2. Preview preservation
+<details>
+  <summary><strong>Commands, Installation & Limitations</strong></summary>
 
-Replace `FULL_40_CHARACTER_SHA` with the actual commit SHA and choose an unused branch name:
+  - **Reflog scope:** Reflogs are local to your machine and may expire; another clone will not have the same entries.
+  - **Branch names:** The recovery branch name must be unused. Previewing does not reserve the name.
+  - See [docs/guide.md](docs/guide.md) for full command flags and examples.
 
-```bash
-git-panic recover FULL_40_CHARACTER_SHA --branch recovery/saved
-```
+</details>
 
-This validates the target and branch name without writing anything. Preview does not reserve the branch name.
+---
 
-### 3. Create the branch
-
-After reviewing the preview:
-
-```bash
-git-panic recover FULL_40_CHARACTER_SHA --branch recovery/saved --create
-```
-
-Only the new branch reference is created. There is no checkout, reset, or working-file restoration. Inspecting or integrating files from the recovered branch is a separate decision.
-
-![Illustrative workflow: inspect, preview, then explicitly create a recovery branch.](assets/readme/workflow.svg)
-
-This diagram is a command guide, not captured output.
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `git-panic` | Open the read-only timeline. |
-| `git-panic tui` | Explicitly open the timeline. |
-| `git-panic "query"` | Search local HEAD reflog messages. |
-| `git-panic --json "query"` | Return search results as JSON. |
-| `git-panic recover <SHA> --branch <name>` | Preview creating a branch. |
-| `git-panic recover <SHA> --branch <name> --create` | Create the branch. |
-| `git-panic recover <SHA> --branch <name> --json` | Return the recovery result as JSON. |
-| `git-panic --help` | Show command-line help. |
-| `git-panic --version` | Show the installed version. |
-
-`<SHA>` and `<name>` denote values you supply; do not paste the angle brackets into your shell.
-
-JSON also works with explicit branch creation. Errors use human-readable stderr and a nonzero exit status. A completed search may return no matches; check `match_count` when using JSON.
-
-Recovery requires an available local commit and a valid unused branch name. Abbreviated SHAs, moving references such as `HEAD@{0}`, non-commit objects, and the branch name `HEAD` are rejected. `snapshot --before` is reserved but not implemented.
-
-### Timeline controls
-
-| Key | Action |
-| --- | --- |
-| Up / Down or `k` / `j` | Select an entry. |
-| PageUp / PageDown | Move by ten entries. |
-| Home / End | Jump to the newest / oldest entry. |
-| `q` or Ctrl-C | Quit. |
-
-The timeline is read-only. It does not restore files.
-
-## Configuration
-
-`git-panic` currently has no application-specific environment variables, configuration file, API keys, or cloud-provider settings.
-
-| Setting | How to control it |
-| --- | --- |
-| Repository | Run inside the target repository. |
-| Search | Supply a literal positional query. |
-| JSON output | Add `--json` to search or recovery. |
-| Recovery branch | Supply `--branch <name>`. |
-| Branch creation | Explicitly add `--create`. |
-
-Standard Git, terminal, and operating-system behavior may still affect repository discovery and execution.
-
-## Safety and limitations
-
-- Only the local HEAD reflog is searched.
-- Recovery requires an available local commit and a full 40-character SHA.
-- Expired reflogs or pruned objects may make recovery impossible.
-- Uncommitted changes and untracked files are not backed up.
-- Existing branches are never overwritten.
-- The application does not check out, reset, clean, stash, or contact remotes.
-- Interrupted Git operations are not completed or aborted.
-- Terminal cleanup is best-effort after errors or forced termination.
-
-When using the CLI through a coding assistant, review what repository output the assistant sends to its provider. A local command does not make a cloud-backed assistant session offline.
-
-See the [user guide](docs/guide.md) for examples and limitations.
-
-## Troubleshooting
-
-| Problem | Next step |
-| --- | --- |
-| `git-panic` not found | Check Cargo's executable directory is on PATH. |
-| No Git repository found | Run inside the repository you want to inspect. |
-| No matching entries | Try a shorter literal query such as `reset`. |
-| Empty reflog | Verify the clone and whether local reflogs exist. |
-| Commit unavailable | Check the full SHA and whether the object exists. |
-| Branch already exists | Choose a different branch name. |
-| Interactive terminal required | Use search or JSON instead of the timeline. |
-
-An empty reflog cannot be fixed by changing the search query.
-
-## Architecture
-
-![Prism Git Panic architecture: CLI dispatch, local reflog inspection, search, preview, explicit branch creation, and JSON output.](assets/readme/architecture.svg)
-
-The architecture diagram illustrates the inspection, search, and recovery workflow. Recovery previews before explicit branch creation.
-
-## Prism AI weekly audit
-
-This repository also contains a separate, read-only scheduled audit of the public [Prism AI](https://github.com/prismai-labs/Prism-Ai) repository. It uses unauthenticated public GitHub reads, writes only its own Actions summary and report artifact, and does not modify Prism AI. See [the audit documentation](docs/prism-ai-audit.md).
-
-## Development
-
-```bash
-cargo fmt --all -- --check
-cargo test --all-targets --locked
-cargo clippy --all-targets --locked -- -D warnings
-cargo build --release --locked
-cargo package --locked --list
-```
-
-CI is configured for Linux, macOS, and Windows, including a separate test/build check for the declared Rust 1.88 minimum. Consult current workflow results rather than assuming every revision passes.
-
-## Contributing
-
-Bug reports, documentation improvements, tests, and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before contributing or reporting a vulnerability.
-
-## Part of Prism Labs
-
-[Prism AI](https://github.com/prismai-labs/Prism-Ai) is the separate research and writing product in the Prism Labs collection. It is not required to use `git-panic`.
-
-## License
-
-[MIT](LICENSE). The original author and copyright attribution in the license are retained.
-
-Third-party dependencies retain their own licenses and notices.
+<p align="center">
+  <sub>Maintained by <a href="https://github.com/clearcut-labs">Clearcut Labs</a> · <a href="https://github.com/clearcut-labs/Prism-Ai">Prism AI</a> · <a href="https://github.com/clearcut-labs/prism-docs">Docs Hub</a></sub>
+</p>
